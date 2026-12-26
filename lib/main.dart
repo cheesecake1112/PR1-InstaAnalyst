@@ -728,6 +728,76 @@ class _DashboardPageState extends State<DashboardPage> {
     });
   }
 
+  void _refreshOverview() {
+    if (!hasData) return;
+    setState(() {
+      _applyLists(
+        _buildComparisonLists(
+          Map.fromEntries(
+            followers.map(
+              (username) => MapEntry(
+                username,
+                followerTimestamps[username] ?? 0,
+              ),
+            ),
+          ),
+          Map.fromEntries(
+            following.map(
+              (username) => MapEntry(
+                username,
+                followingTimestamps[username] ?? 0,
+              ),
+            ),
+          ),
+          closeFriends,
+          blockedAccounts,
+        ),
+        clearVisited: false,
+      );
+      _visibleUsers = _sortUsers(_listForTab(selectedTab));
+    });
+  }
+
+  Future<void> _markAccountUnfollowed(String username) async {
+    final normalized = username.toLowerCase();
+    setState(() {
+      following.removeWhere((account) => account.toLowerCase() == normalized);
+      followingTimestamps.removeWhere(
+        (account, _) => account.toLowerCase() == normalized,
+      );
+      _applyLists(
+        _buildComparisonLists(
+          Map.fromEntries(
+            followers.map(
+              (account) => MapEntry(account, followerTimestamps[account] ?? 0),
+            ),
+          ),
+          Map.fromEntries(
+            following.map(
+              (account) => MapEntry(account, followingTimestamps[account] ?? 0),
+            ),
+          ),
+          closeFriends,
+          blockedAccounts,
+        ),
+        clearVisited: false,
+      );
+      selectedReviewAccounts.removeWhere(
+        (account) => account.toLowerCase() == normalized,
+      );
+      final needle = query.trim().toLowerCase();
+      _visibleUsers = _sortUsers(
+        _listForTab(selectedTab).where((account) {
+          return needle.isEmpty || account.toLowerCase().contains(needle);
+        }).toList(),
+      );
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('socialscope.data.v1', jsonEncode(_lists));
+    } catch (_) {}
+  }
+
   void _selectList(int tab) {
     _queryDebounce?.cancel();
     _filterRequest++;
@@ -916,6 +986,11 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Future<void> _openSelectedReviewQueue() async {
     final queue = _visibleUsers.where(selectedReviewAccounts.contains).toList();
+    await _showReviewQueue(queue);
+  }
+
+  Future<void> _showReviewQueue(List<String> accounts) async {
+    final queue = List<String>.of(accounts);
     if (queue.isEmpty) return;
     selectedReviewAccounts.clear();
     if (!mounted) return;
@@ -926,6 +1001,7 @@ class _DashboardPageState extends State<DashboardPage> {
         notFoundAccounts: notFoundAccounts,
         onOpen: _openInstagramProfile,
         onSetNotFound: _setNotFoundAccount,
+        onDone: _markAccountUnfollowed,
       ),
     );
     if (mounted) setState(() {});
@@ -1049,6 +1125,15 @@ class _DashboardPageState extends State<DashboardPage> {
                                                     ],
                                                   ),
                                                 ),
+                                                if (activePage == 0 && hasData)
+                                                  IconButton(
+                                                    tooltip:
+                                                        'Refresh overview',
+                                                    onPressed: _refreshOverview,
+                                                    icon: const Icon(
+                                                      Icons.refresh_rounded,
+                                                    ),
+                                                  ),
                                                 if (!compact && activePage == 0)
                                                   FilledButton.icon(
                                                     onPressed: _openImport,
@@ -2186,31 +2271,36 @@ class _PeoplePanel extends StatelessWidget {
                   unopenedUsers.every(selectedAccounts.contains);
               return Padding(
                 padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 4,
-                  runSpacing: 0,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TextButton(
-                      onPressed: unopenedUsers.isEmpty ? null : onToggleAll,
-                      child: Text(
-                        allUnopenedSelected ? 'Deselect all' : 'Select all',
-                      ),
-                    ),
-                    Text(
-                      '${selectedAccounts.length} selected',
-                      style: TextStyle(
-                        color: _secondaryText(context),
-                        fontSize: 12,
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: selectedAccounts.isEmpty
-                          ? null
-                          : onOpenSelected,
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: const Text('Review selected'),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 4,
+                      runSpacing: 0,
+                      children: [
+                        TextButton(
+                          onPressed: unopenedUsers.isEmpty ? null : onToggleAll,
+                          child: Text(
+                            allUnopenedSelected ? 'Deselect all' : 'Select all',
+                          ),
+                        ),
+                        Text(
+                          '${selectedAccounts.length} selected',
+                          style: TextStyle(
+                            color: _secondaryText(context),
+                            fontSize: 12,
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: selectedAccounts.isEmpty
+                              ? null
+                              : onOpenSelected,
+                          icon: const Icon(Icons.play_arrow_rounded),
+                          label: const Text('Review selected'),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -2700,17 +2790,21 @@ class _ReviewQueueDialog extends StatefulWidget {
     required this.notFoundAccounts,
     required this.onOpen,
     required this.onSetNotFound,
+    required this.onDone,
   });
   final List<String> accounts;
   final Set<String> notFoundAccounts;
   final ValueChanged<String> onOpen;
   final Future<void> Function(String username, bool marked) onSetNotFound;
+  final Future<void> Function(String username) onDone;
   @override
   State<_ReviewQueueDialog> createState() => _ReviewQueueDialogState();
 }
 
 class _ReviewQueueDialogState extends State<_ReviewQueueDialog> {
   int index = 0;
+  int doneCount = 0;
+  int notFoundCount = 0;
   bool openedCurrent = false;
   bool updatingNotFound = false;
 
@@ -2719,15 +2813,20 @@ class _ReviewQueueDialogState extends State<_ReviewQueueDialog> {
     if (mounted) setState(() => openedCurrent = true);
   }
 
-  void _next() {
-    if (index + 1 >= widget.accounts.length) {
-      Navigator.pop(context);
-      return;
-    }
+  void _next({bool markedNotFound = false}) {
+    final isLast = index + 1 >= widget.accounts.length;
     setState(() {
-      index++;
-      openedCurrent = false;
+      if (markedNotFound) {
+        notFoundCount++;
+      } else {
+        doneCount++;
+      }
+      if (!isLast) {
+        index++;
+        openedCurrent = false;
+      }
     });
+    if (isLast) Navigator.pop(context);
   }
 
   Future<void> _toggleNotFound(String username) async {
@@ -2735,7 +2834,17 @@ class _ReviewQueueDialogState extends State<_ReviewQueueDialog> {
     final marked = !widget.notFoundAccounts.contains(normalized);
     setState(() => updatingNotFound = true);
     await widget.onSetNotFound(username, marked);
-    if (mounted) setState(() => updatingNotFound = false);
+    if (!mounted) return;
+    setState(() => updatingNotFound = false);
+    if (marked) _next(markedNotFound: true);
+  }
+
+  Future<void> _markDone(String username) async {
+    setState(() => updatingNotFound = true);
+    await widget.onDone(username);
+    if (!mounted) return;
+    setState(() => updatingNotFound = false);
+    _next();
   }
 
   @override
@@ -2744,7 +2853,10 @@ class _ReviewQueueDialogState extends State<_ReviewQueueDialog> {
     final isNotFound = widget.notFoundAccounts.contains(username.toLowerCase());
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final progress = (index + 1) / widget.accounts.length;
+    final remainingCount =
+        widget.accounts.length - doneCount - notFoundCount;
+    final progress =
+        (doneCount + notFoundCount) / widget.accounts.length;
     final initials = username
         .replaceAll('@', '')
         .characters
@@ -2819,7 +2931,7 @@ class _ReviewQueueDialogState extends State<_ReviewQueueDialog> {
                       style: theme.textTheme.labelLarge,
                     ),
                     Text(
-                      '${(progress * 100).round()}%',
+                      '${(progress * 100).round()}% reviewed',
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: _secondaryText(context),
                       ),
@@ -2833,6 +2945,13 @@ class _ReviewQueueDialogState extends State<_ReviewQueueDialog> {
                     value: progress,
                     minHeight: 6,
                     backgroundColor: colors.surfaceContainerHighest,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '$remainingCount remaining  ·  $doneCount done  ·  $notFoundCount not found',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: _secondaryText(context),
                   ),
                 ),
                 const SizedBox(height: 22),
@@ -2874,7 +2993,7 @@ class _ReviewQueueDialogState extends State<_ReviewQueueDialog> {
                       Text(
                         openedCurrent
                             ? 'Profile opened. Review it in Instagram, then continue here.'
-                            : 'Review this profile in Instagram. If Instagram says the user could not be found, mark it here.',
+                            : 'After unfollowing in Instagram, tap Done to remove this account from Following. If Instagram says “User not found”, mark it here.',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: _secondaryText(context),
@@ -2907,7 +3026,9 @@ class _ReviewQueueDialogState extends State<_ReviewQueueDialog> {
                             ),
                           ),
                           FilledButton.tonalIcon(
-                            onPressed: _next,
+                            onPressed: updatingNotFound
+                                ? null
+                                : () => _markDone(username),
                             icon: const Icon(Icons.check),
                             label: const Text('Done'),
                           ),
