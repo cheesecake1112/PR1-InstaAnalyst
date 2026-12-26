@@ -2468,59 +2468,6 @@ class _PeoplePanel extends StatelessWidget {
               ),
             ),
           ),
-        if (hasData && selectedTab == 3)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF8F3),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.info_outline, size: 16, color: Color(0xFFB96A42)),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Open a profile, then tap Following in Instagram if you want to unfollow.',
-                      style: TextStyle(color: Color(0xFF8A593F), fontSize: 11),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        if (hasData && selectedTab == 9)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    size: 16,
-                    color: _secondaryText(context),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Open profiles in Instagram, then manually mark unavailable accounts as not found from the account row or review dialog. Marked accounts are hidden from other lists and counts.',
-                      style: TextStyle(
-                        color: _secondaryText(context),
-                        fontSize: 11,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         Divider(height: 20, color: _surfaceBorder(context)),
         if (!hasData)
           Padding(
@@ -2533,11 +2480,11 @@ class _PeoplePanel extends StatelessWidget {
             child: Center(
               child: Text(
                 selectedTab == 9
-                    ? 'No accounts marked as not found yet. Open a profile from an account list and confirm its status when you return to the app.'
+                    ? 'No accounts marked as not found.'
                     : selectedTab == 6 || selectedTab == 7
-                    ? 'No Close Friends entries found. Include Close Friends in your Instagram export if that option is available.'
+                    ? 'No Close Friends entries found.'
                     : selectedTab == 8
-                    ? 'No blocked accounts found in this export. Include blocked profiles in your Instagram export if available.'
+                    ? 'No blocked accounts found.'
                     : 'No accounts match this view.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: _secondaryText(context), fontSize: 13),
@@ -2809,12 +2756,10 @@ class _ReviewQueueDialogState extends State<_ReviewQueueDialog> {
   int index = 0;
   int doneCount = 0;
   int notFoundCount = 0;
-  bool openedCurrent = false;
   bool updatingNotFound = false;
 
-  Future<void> _openCurrent() async {
+  void _openCurrent() {
     widget.onOpen(widget.accounts[index]);
-    if (mounted) setState(() => openedCurrent = true);
   }
 
   void _next({bool markedNotFound = false}) {
@@ -2825,10 +2770,7 @@ class _ReviewQueueDialogState extends State<_ReviewQueueDialog> {
       } else {
         doneCount++;
       }
-      if (!isLast) {
-        index++;
-        openedCurrent = false;
-      }
+      if (!isLast) index++;
     });
     if (isLast) Navigator.pop(context);
   }
@@ -2908,12 +2850,6 @@ class _ReviewQueueDialogState extends State<_ReviewQueueDialog> {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          Text(
-                            'Check profiles one at a time',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: _secondaryText(context),
-                            ),
-                          ),
                         ],
                       ),
                     ),
@@ -2989,16 +2925,6 @@ class _ReviewQueueDialogState extends State<_ReviewQueueDialog> {
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        openedCurrent
-                            ? 'Profile opened. Review it in Instagram, then continue here.'
-                            : 'After unfollowing in Instagram, tap Done to remove this account from Following. If Instagram says “User not found”, mark it here.',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: _secondaryText(context),
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -3098,7 +3024,7 @@ class _PrivacyNote extends StatelessWidget {
       const SizedBox(width: 8),
       Expanded(
         child: Text(
-          'Your lists stay on this device. Profile results are confirmed manually after you return from Instagram; SocialScope never asks for your password or logs in.',
+          'Your lists stay on this device. SocialScope never asks for your password or logs in.',
           style: TextStyle(
             color: _secondaryText(context),
             fontSize: 11,
@@ -3358,9 +3284,9 @@ class _ImportDialogState extends State<ImportDialog> {
                 child: SegmentedButton<int>(
                   segments: const [
                     ButtonSegment(
-                      value: 0,
-                      label: Text('Paste'),
-                      icon: Icon(Icons.content_paste),
+                      value: 2,
+                      label: Text('ZIP export'),
+                      icon: Icon(Icons.folder_zip_outlined),
                     ),
                     ButtonSegment(
                       value: 1,
@@ -3368,9 +3294,9 @@ class _ImportDialogState extends State<ImportDialog> {
                       icon: Icon(Icons.upload_file_outlined),
                     ),
                     ButtonSegment(
-                      value: 2,
-                      label: Text('ZIP export'),
-                      icon: Icon(Icons.folder_zip_outlined),
+                      value: 0,
+                      label: Text('Paste'),
+                      icon: Icon(Icons.content_paste),
                     ),
                   ],
                   selected: {importMode},
