@@ -728,25 +728,21 @@ class _DashboardPageState extends State<DashboardPage> {
     });
   }
 
-  void _refreshOverview() {
+  Future<void> _refreshOverview() async {
     if (!hasData) return;
     setState(() {
       _applyLists(
         _buildComparisonLists(
           Map.fromEntries(
             followers.map(
-              (username) => MapEntry(
-                username,
-                followerTimestamps[username] ?? 0,
-              ),
+              (username) =>
+                  MapEntry(username, followerTimestamps[username] ?? 0),
             ),
           ),
           Map.fromEntries(
             following.map(
-              (username) => MapEntry(
-                username,
-                followingTimestamps[username] ?? 0,
-              ),
+              (username) =>
+                  MapEntry(username, followingTimestamps[username] ?? 0),
             ),
           ),
           closeFriends,
@@ -1058,484 +1054,492 @@ class _DashboardPageState extends State<DashboardPage> {
                         ? const Center(
                             child: CircularProgressIndicator(color: violet),
                           )
-                        : CustomScrollView(
-                            slivers: [
-                              SliverPadding(
-                                padding: EdgeInsets.fromLTRB(
-                                  compact ? 20 : 42,
-                                  28,
-                                  compact ? 20 : 42,
-                                  0,
-                                ),
-                                sliver: SliverList(
-                                  delegate: SliverChildListDelegate([
-                                    Center(
-                                      child: ConstrainedBox(
-                                        constraints: const BoxConstraints(
-                                          maxWidth: 1100,
-                                        ),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Expanded(
-                                                  child: Column(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .start,
-                                                    children: [
-                                                      Text(
-                                                        activePage == 0
-                                                            ? 'Your audience, at a glance'
-                                                            : activePage == 1
-                                                            ? 'Your connections'
-                                                            : 'Settings',
-                                                        style: TextStyle(
-                                                          color: _primaryText(
-                                                            context,
-                                                          ),
-                                                          fontSize: compact
-                                                              ? 24
-                                                              : 30,
-                                                          fontWeight:
-                                                              FontWeight.w800,
-                                                          letterSpacing: -.7,
-                                                        ),
-                                                      ),
-                                                      const SizedBox(height: 7),
-                                                      Text(
-                                                        activePage == 0
-                                                            ? (hasData
-                                                                  ? 'A clear picture of your Instagram connections.'
-                                                                  : 'Understand who follows you back and who you follow.')
-                                                            : activePage == 1
-                                                            ? 'Search accounts and review how you’re connected.'
-                                                            : 'Personalize how SocialScope looks on this device.',
-                                                        style: TextStyle(
-                                                          color: _secondaryText(
-                                                            context,
-                                                          ),
-                                                          fontSize: 14,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                                if (activePage == 0 && hasData)
-                                                  IconButton(
-                                                    tooltip:
-                                                        'Refresh overview',
-                                                    onPressed: _refreshOverview,
-                                                    icon: const Icon(
-                                                      Icons.refresh_rounded,
-                                                    ),
-                                                  ),
-                                                if (!compact && activePage == 0)
-                                                  FilledButton.icon(
-                                                    onPressed: _openImport,
-                                                    icon: const Icon(
-                                                      Icons.add,
-                                                      size: 19,
-                                                    ),
-                                                    label: const Text(
-                                                      'Import data',
-                                                    ),
-                                                    style: FilledButton.styleFrom(
-                                                      backgroundColor: violet,
-                                                      padding:
-                                                          const EdgeInsets.symmetric(
-                                                            horizontal: 18,
-                                                            vertical: 15,
-                                                          ),
-                                                    ),
-                                                  ),
-                                              ],
-                                            ),
-                                            if (compact && activePage == 0) ...[
-                                              const SizedBox(height: 18),
-                                              SizedBox(
-                                                width: double.infinity,
-                                                child: FilledButton.icon(
-                                                  onPressed: _openImport,
-                                                  icon: const Icon(Icons.add),
-                                                  label: const Text(
-                                                    'Import Instagram data',
-                                                  ),
-                                                  style: FilledButton.styleFrom(
-                                                    backgroundColor: violet,
-                                                    padding:
-                                                        const EdgeInsets.all(
-                                                          15,
-                                                        ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                            if (activePage == 0) ...[
-                                              const SizedBox(height: 26),
-                                              LayoutBuilder(
-                                                builder: (context, box) {
-                                                  final cols =
-                                                      box.maxWidth < 570
-                                                      ? 2
-                                                      : 3;
-                                                  final cards = [
-                                                    _StatCard(
-                                                      label: 'Followers',
-                                                      value: _visibleCount(
-                                                        followers,
-                                                      ),
-                                                      icon: Icons
-                                                          .people_alt_outlined,
-                                                      color: const Color(
-                                                        0xFF7657F6,
-                                                      ),
-                                                      tint: const Color(
-                                                        0xFFF0EDFF,
-                                                      ),
-                                                      onTap: () =>
-                                                          _selectList(1),
-                                                    ),
-                                                    _StatCard(
-                                                      label: 'Following',
-                                                      value: _visibleCount(
-                                                        following,
-                                                      ),
-                                                      icon: Icons
-                                                          .person_add_alt_1_outlined,
-                                                      color: const Color(
-                                                        0xFF168F78,
-                                                      ),
-                                                      tint: const Color(
-                                                        0xFFE8F7F2,
-                                                      ),
-                                                      onTap: () =>
-                                                          _selectList(2),
-                                                    ),
-                                                    _StatCard(
-                                                      label:
-                                                          'Don’t follow back',
-                                                      value: _visibleCount(
-                                                        notFollowingBack,
-                                                      ),
-                                                      icon: Icons
-                                                          .person_remove_alt_1_outlined,
-                                                      color: const Color(
-                                                        0xFFE17B54,
-                                                      ),
-                                                      tint: const Color(
-                                                        0xFFFFF1EA,
-                                                      ),
-                                                      onTap: () =>
-                                                          _selectList(3),
-                                                    ),
-                                                    _StatCard(
-                                                      label: 'You don’t follow back',
-                                                      value: _visibleCount(
-                                                        notFollowedBack,
-                                                      ),
-                                                      icon: Icons
-                                                          .person_add_alt_1_outlined,
-                                                      color: const Color(
-                                                        0xFF4C83D9,
-                                                      ),
-                                                      tint: const Color(
-                                                        0xFFECF3FF,
-                                                      ),
-                                                      onTap: () =>
-                                                          _selectList(4),
-                                                    ),
-                                                    _StatCard(
-                                                      label: 'Mutuals',
-                                                      value: _visibleCount(
-                                                        mutuals,
-                                                      ),
-                                                      icon: Icons
-                                                          .sync_alt_rounded,
-                                                      color: const Color(
-                                                        0xFF4C83D9,
-                                                      ),
-                                                      tint: const Color(
-                                                        0xFFECF3FF,
-                                                      ),
-                                                      onTap: () =>
-                                                          _selectList(5),
-                                                    ),
-                                                    _StatCard(
-                                                      label: 'Close friends',
-                                                      value: _visibleCount(
-                                                        closeFriends,
-                                                      ),
-                                                      icon: Icons
-                                                          .star_outline_rounded,
-                                                      color: const Color(
-                                                        0xFFC14D8A,
-                                                      ),
-                                                      tint: const Color(
-                                                        0xFFFFEDF5,
-                                                      ),
-                                                      onTap: () =>
-                                                          _selectList(6),
-                                                    ),
-                                                    _StatCard(
-                                                      label: 'Close friends not following back',
-                                                      value: _visibleCount(
-                                                        closeFriendsNotFollowingBack,
-                                                      ),
-                                                      icon: Icons
-                                                          .person_remove_alt_1_outlined,
-                                                      color: const Color(
-                                                        0xFFB56586,
-                                                      ),
-                                                      tint: const Color(
-                                                        0xFFFFF0F5,
-                                                      ),
-                                                      onTap: () =>
-                                                          _selectList(7),
-                                                    ),
-                                                    _StatCard(
-                                                      label: 'Blocked accounts',
-                                                      value: _visibleCount(
-                                                        blockedAccounts,
-                                                      ),
-                                                      icon:
-                                                          Icons.block_outlined,
-                                                      color: const Color(
-                                                        0xFF9E4141,
-                                                      ),
-                                                      tint: const Color(
-                                                        0xFFFFEEEE,
-                                                      ),
-                                                      onTap: () =>
-                                                          _selectList(8),
-                                                    ),
-                                                    _StatCard(
-                                                      label: 'Not found',
-                                                      value: notFoundAccounts
-                                                          .length,
-                                                      icon: Icons
-                                                          .person_off_outlined,
-                                                      color: const Color(
-                                                        0xFF9E4141,
-                                                      ),
-                                                      tint: const Color(
-                                                        0xFFFFEEEE,
-                                                      ),
-                                                      onTap: () =>
-                                                          _selectList(9),
-                                                    ),
-                                                  ];
-                                                  return GridView.count(
-                                                    shrinkWrap: true,
-                                                    physics:
-                                                        const NeverScrollableScrollPhysics(),
-                                                    crossAxisCount: cols,
-                                                    crossAxisSpacing: 14,
-                                                    mainAxisSpacing: 14,
-                                                    childAspectRatio: compact
-                                                        ? 1.55
-                                                        : 2.1,
-                                                    children: cards,
-                                                  );
-                                                },
-                                              ),
-                                            ] else if (activePage == 1) ...[
-                                              const SizedBox(height: 28),
-                                              _PeoplePanel(
-                                                hasData: hasData,
-                                                selectedTab: selectedTab,
-                                                users: users,
-                                                sortMode: sortMode,
-                                                onSort: _setSortMode,
-                                                onTab: _selectList,
-                                                onQuery: _onQueryChanged,
-                                                onImport: _openImport,
-                                                selectedAccounts:
-                                                    selectedReviewAccounts,
-                                                openedAccounts: visitedProfiles,
-                                                onToggleAll:
-                                                    _toggleAllVisibleReviewAccounts,
-                                                onToggleAccount:
-                                                    _toggleReviewAccount,
-                                                onOpenSelected:
-                                                    _openSelectedReviewQueue,
-                                              ),
-                                            ] else ...[
-                                              const SizedBox(height: 28),
-                                              _SettingsPanel(
-                                                themeMode: widget.themeMode,
-                                                onThemeModeChanged:
-                                                    widget.onThemeModeChanged,
-                                                hasData: hasData,
-                                                canClear:
-                                                    hasData ||
-                                                    visitedProfiles
-                                                        .isNotEmpty ||
-                                                    notFoundAccounts
-                                                        .isNotEmpty ||
-                                                    lastImportAt != null,
-                                                defaultTab: defaultTab,
-                                                defaultSortMode:
-                                                    defaultSortMode,
-                                                followDateDisplay:
-                                                    followDateDisplay,
-                                                onDefaultTabChanged:
-                                                    _setDefaultTab,
-                                                onDefaultSortChanged:
-                                                    _setDefaultSortMode,
-                                                onFollowDateDisplayChanged:
-                                                    _setFollowDateDisplay,
-                                                onSaveBackup:
-                                                    _exportLocalBackup,
-                                                onRestoreBackup:
-                                                    _restoreLocalBackup,
-                                                onClearData: _clearSavedData,
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ]),
-                                ),
-                              ),
-                              if (activePage == 1 &&
-                                  hasData &&
-                                  users.isNotEmpty)
+                        : RefreshIndicator(
+                            onRefresh: _refreshOverview,
+                            child: CustomScrollView(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              slivers: [
                                 SliverPadding(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: compact ? 20 : 42,
+                                  padding: EdgeInsets.fromLTRB(
+                                    compact ? 20 : 42,
+                                    28,
+                                    compact ? 20 : 42,
+                                    0,
                                   ),
                                   sliver: SliverList(
-                                    delegate: SliverChildBuilderDelegate((
-                                      context,
-                                      index,
-                                    ) {
-                                      final user = users[index];
-                                      return Center(
+                                    delegate: SliverChildListDelegate([
+                                      Center(
                                         child: ConstrainedBox(
                                           constraints: const BoxConstraints(
                                             maxWidth: 1100,
                                           ),
-                                          child: Container(
-                                            decoration: BoxDecoration(
-                                              color:
-                                                  visitedProfiles.contains(
-                                                    user.toLowerCase(),
-                                                  )
-                                                  ? (Theme.of(context)
-                                                                .brightness ==
-                                                            Brightness.dark
-                                                        ? const Color(
-                                                            0xFF183329,
-                                                          )
-                                                        : const Color(
-                                                            0xFFEAF7F0,
-                                                          ))
-                                                  : _surface(context),
-                                              border: Border(
-                                                left: BorderSide(
-                                                  color: _surfaceBorder(
-                                                    context,
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Expanded(
+                                                    child: Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        Text(
+                                                          activePage == 0
+                                                              ? 'Your audience, at a glance'
+                                                              : activePage == 1
+                                                              ? 'Your connections'
+                                                              : 'Settings',
+                                                          style: TextStyle(
+                                                            color: _primaryText(
+                                                              context,
+                                                            ),
+                                                            fontSize: compact
+                                                                ? 24
+                                                                : 30,
+                                                            fontWeight:
+                                                                FontWeight.w800,
+                                                            letterSpacing: -.7,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(
+                                                          height: 7,
+                                                        ),
+                                                        Text(
+                                                          activePage == 0
+                                                              ? (hasData
+                                                                    ? 'A clear picture of your Instagram connections.'
+                                                                    : 'Understand who follows you back and who you follow.')
+                                                              : activePage == 1
+                                                              ? 'Search accounts and review how you’re connected.'
+                                                              : 'Personalize how SocialScope looks on this device.',
+                                                          style: TextStyle(
+                                                            color:
+                                                                _secondaryText(
+                                                                  context,
+                                                                ),
+                                                            fontSize: 14,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                  if (!compact &&
+                                                      activePage == 0)
+                                                    FilledButton.icon(
+                                                      onPressed: _openImport,
+                                                      icon: const Icon(
+                                                        Icons.add,
+                                                        size: 19,
+                                                      ),
+                                                      label: const Text(
+                                                        'Import data',
+                                                      ),
+                                                      style: FilledButton.styleFrom(
+                                                        backgroundColor: violet,
+                                                        padding:
+                                                            const EdgeInsets.symmetric(
+                                                              horizontal: 18,
+                                                              vertical: 15,
+                                                            ),
+                                                      ),
+                                                    ),
+                                                ],
+                                              ),
+                                              if (compact &&
+                                                  activePage == 0) ...[
+                                                const SizedBox(height: 18),
+                                                SizedBox(
+                                                  width: double.infinity,
+                                                  child: FilledButton.icon(
+                                                    onPressed: _openImport,
+                                                    icon: const Icon(Icons.add),
+                                                    label: const Text(
+                                                      'Import Instagram data',
+                                                    ),
+                                                    style: FilledButton.styleFrom(
+                                                      backgroundColor: violet,
+                                                      padding:
+                                                          const EdgeInsets.all(
+                                                            15,
+                                                          ),
+                                                    ),
                                                   ),
                                                 ),
-                                                right: BorderSide(
-                                                  color: _surfaceBorder(
-                                                    context,
-                                                  ),
+                                              ],
+                                              if (activePage == 0) ...[
+                                                const SizedBox(height: 26),
+                                                LayoutBuilder(
+                                                  builder: (context, box) {
+                                                    final cols =
+                                                        box.maxWidth < 570
+                                                        ? 2
+                                                        : 3;
+                                                    final cards = [
+                                                      _StatCard(
+                                                        label: 'Followers',
+                                                        value: _visibleCount(
+                                                          followers,
+                                                        ),
+                                                        icon: Icons
+                                                            .people_alt_outlined,
+                                                        color: const Color(
+                                                          0xFF7657F6,
+                                                        ),
+                                                        tint: const Color(
+                                                          0xFFF0EDFF,
+                                                        ),
+                                                        onTap: () =>
+                                                            _selectList(1),
+                                                      ),
+                                                      _StatCard(
+                                                        label: 'Following',
+                                                        value: _visibleCount(
+                                                          following,
+                                                        ),
+                                                        icon: Icons
+                                                            .person_add_alt_1_outlined,
+                                                        color: const Color(
+                                                          0xFF168F78,
+                                                        ),
+                                                        tint: const Color(
+                                                          0xFFE8F7F2,
+                                                        ),
+                                                        onTap: () =>
+                                                            _selectList(2),
+                                                      ),
+                                                      _StatCard(
+                                                        label:
+                                                            'Don’t follow back',
+                                                        value: _visibleCount(
+                                                          notFollowingBack,
+                                                        ),
+                                                        icon: Icons
+                                                            .person_remove_alt_1_outlined,
+                                                        color: const Color(
+                                                          0xFFE17B54,
+                                                        ),
+                                                        tint: const Color(
+                                                          0xFFFFF1EA,
+                                                        ),
+                                                        onTap: () =>
+                                                            _selectList(3),
+                                                      ),
+                                                      _StatCard(
+                                                        label: 'You don’t follow back',
+                                                        value: _visibleCount(
+                                                          notFollowedBack,
+                                                        ),
+                                                        icon: Icons
+                                                            .person_add_alt_1_outlined,
+                                                        color: const Color(
+                                                          0xFF4C83D9,
+                                                        ),
+                                                        tint: const Color(
+                                                          0xFFECF3FF,
+                                                        ),
+                                                        onTap: () =>
+                                                            _selectList(4),
+                                                      ),
+                                                      _StatCard(
+                                                        label: 'Mutuals',
+                                                        value: _visibleCount(
+                                                          mutuals,
+                                                        ),
+                                                        icon: Icons
+                                                            .sync_alt_rounded,
+                                                        color: const Color(
+                                                          0xFF4C83D9,
+                                                        ),
+                                                        tint: const Color(
+                                                          0xFFECF3FF,
+                                                        ),
+                                                        onTap: () =>
+                                                            _selectList(5),
+                                                      ),
+                                                      _StatCard(
+                                                        label: 'Close friends',
+                                                        value: _visibleCount(
+                                                          closeFriends,
+                                                        ),
+                                                        icon: Icons
+                                                            .star_outline_rounded,
+                                                        color: const Color(
+                                                          0xFFC14D8A,
+                                                        ),
+                                                        tint: const Color(
+                                                          0xFFFFEDF5,
+                                                        ),
+                                                        onTap: () =>
+                                                            _selectList(6),
+                                                      ),
+                                                      _StatCard(
+                                                        label: 'Close friends not following back',
+                                                        value: _visibleCount(
+                                                          closeFriendsNotFollowingBack,
+                                                        ),
+                                                        icon: Icons
+                                                            .person_remove_alt_1_outlined,
+                                                        color: const Color(
+                                                          0xFFB56586,
+                                                        ),
+                                                        tint: const Color(
+                                                          0xFFFFF0F5,
+                                                        ),
+                                                        onTap: () =>
+                                                            _selectList(7),
+                                                      ),
+                                                      _StatCard(
+                                                        label:
+                                                            'Blocked accounts',
+                                                        value: _visibleCount(
+                                                          blockedAccounts,
+                                                        ),
+                                                        icon: Icons
+                                                            .block_outlined,
+                                                        color: const Color(
+                                                          0xFF9E4141,
+                                                        ),
+                                                        tint: const Color(
+                                                          0xFFFFEEEE,
+                                                        ),
+                                                        onTap: () =>
+                                                            _selectList(8),
+                                                      ),
+                                                      _StatCard(
+                                                        label: 'Not found',
+                                                        value: notFoundAccounts
+                                                            .length,
+                                                        icon: Icons
+                                                            .person_off_outlined,
+                                                        color: const Color(
+                                                          0xFF9E4141,
+                                                        ),
+                                                        tint: const Color(
+                                                          0xFFFFEEEE,
+                                                        ),
+                                                        onTap: () =>
+                                                            _selectList(9),
+                                                      ),
+                                                    ];
+                                                    return GridView.count(
+                                                      shrinkWrap: true,
+                                                      physics:
+                                                          const NeverScrollableScrollPhysics(),
+                                                      crossAxisCount: cols,
+                                                      crossAxisSpacing: 14,
+                                                      mainAxisSpacing: 14,
+                                                      childAspectRatio: compact
+                                                          ? 1.55
+                                                          : 2.1,
+                                                      children: cards,
+                                                    );
+                                                  },
                                                 ),
-                                                bottom: BorderSide(
-                                                  color: _surfaceBorder(
-                                                    context,
-                                                  ),
+                                              ] else if (activePage == 1) ...[
+                                                const SizedBox(height: 28),
+                                                _PeoplePanel(
+                                                  hasData: hasData,
+                                                  selectedTab: selectedTab,
+                                                  users: users,
+                                                  sortMode: sortMode,
+                                                  onSort: _setSortMode,
+                                                  onTab: _selectList,
+                                                  onQuery: _onQueryChanged,
+                                                  onImport: _openImport,
+                                                  selectedAccounts:
+                                                      selectedReviewAccounts,
+                                                  openedAccounts:
+                                                      visitedProfiles,
+                                                  onToggleAll:
+                                                      _toggleAllVisibleReviewAccounts,
+                                                  onToggleAccount:
+                                                      _toggleReviewAccount,
+                                                  onOpenSelected:
+                                                      _openSelectedReviewQueue,
                                                 ),
-                                                top: BorderSide.none,
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.vertical(
-                                                    bottom:
-                                                        index ==
-                                                            users.length - 1
-                                                        ? const Radius.circular(
-                                                            17,
-                                                          )
-                                                        : Radius.zero,
-                                                  ),
-                                            ),
-                                            child: _UserRow(
-                                              user: user,
-                                              followsYou: followers.contains(
-                                                user,
-                                              ),
-                                              youFollow: following.contains(
-                                                user,
-                                              ),
-                                              blocked: blockedAccounts.contains(
-                                                user,
-                                              ),
-                                              daysFollowedYou: _daysSince(
-                                                followerTimestamps[user],
-                                              ),
-                                              daysYouFollow: _daysSince(
-                                                followingTimestamps[user],
-                                              ),
-                                              followerTimestamp:
-                                                  followerTimestamps[user],
-                                              followingTimestamp:
-                                                  followingTimestamps[user],
-                                              followDateDisplay:
-                                                  followDateDisplay,
-                                              selectable:
-                                                  selectedTab == 3 &&
-                                                  !visitedProfiles.contains(
-                                                    user.toLowerCase(),
-                                                  ),
-                                              isSelected: selectedReviewAccounts
-                                                  .contains(user),
-                                              onSelectionChanged: (selected) =>
-                                                  _toggleReviewAccount(
-                                                    user,
-                                                    selected,
-                                                  ),
-                                              marked: visitedProfiles.contains(
-                                                user.toLowerCase(),
-                                              ),
-                                              notFound: notFoundAccounts
-                                                  .contains(user.toLowerCase()),
-                                              onToggleNotFound: () =>
-                                                  _toggleNotFoundAccount(user),
-                                              onOpen: () =>
-                                                  _openInstagramProfile(user),
-                                            ),
+                                              ] else ...[
+                                                const SizedBox(height: 28),
+                                                _SettingsPanel(
+                                                  themeMode: widget.themeMode,
+                                                  onThemeModeChanged:
+                                                      widget.onThemeModeChanged,
+                                                  hasData: hasData,
+                                                  canClear:
+                                                      hasData ||
+                                                      visitedProfiles
+                                                          .isNotEmpty ||
+                                                      notFoundAccounts
+                                                          .isNotEmpty ||
+                                                      lastImportAt != null,
+                                                  defaultTab: defaultTab,
+                                                  defaultSortMode:
+                                                      defaultSortMode,
+                                                  followDateDisplay:
+                                                      followDateDisplay,
+                                                  onDefaultTabChanged:
+                                                      _setDefaultTab,
+                                                  onDefaultSortChanged:
+                                                      _setDefaultSortMode,
+                                                  onFollowDateDisplayChanged:
+                                                      _setFollowDateDisplay,
+                                                  onSaveBackup:
+                                                      _exportLocalBackup,
+                                                  onRestoreBackup:
+                                                      _restoreLocalBackup,
+                                                  onClearData: _clearSavedData,
+                                                ),
+                                              ],
+                                            ],
                                           ),
                                         ),
-                                      );
-                                    }, childCount: users.length),
+                                      ),
+                                    ]),
                                   ),
                                 ),
-                              SliverPadding(
-                                padding: EdgeInsets.fromLTRB(
-                                  compact ? 20 : 42,
-                                  22,
-                                  compact ? 20 : 42,
-                                  28,
-                                ),
-                                sliver: SliverToBoxAdapter(
-                                  child: Center(
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        maxWidth: 1100,
+                                if (activePage == 1 &&
+                                    hasData &&
+                                    users.isNotEmpty)
+                                  SliverPadding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: compact ? 20 : 42,
+                                    ),
+                                    sliver: SliverList(
+                                      delegate: SliverChildBuilderDelegate((
+                                        context,
+                                        index,
+                                      ) {
+                                        final user = users[index];
+                                        return Center(
+                                          child: ConstrainedBox(
+                                            constraints: const BoxConstraints(
+                                              maxWidth: 1100,
+                                            ),
+                                            child: Container(
+                                              decoration: BoxDecoration(
+                                                color:
+                                                    visitedProfiles.contains(
+                                                      user.toLowerCase(),
+                                                    )
+                                                    ? (Theme.of(context)
+                                                                  .brightness ==
+                                                              Brightness.dark
+                                                          ? const Color(
+                                                              0xFF183329,
+                                                            )
+                                                          : const Color(
+                                                              0xFFEAF7F0,
+                                                            ))
+                                                    : _surface(context),
+                                                border: Border(
+                                                  left: BorderSide(
+                                                    color: _surfaceBorder(
+                                                      context,
+                                                    ),
+                                                  ),
+                                                  right: BorderSide(
+                                                    color: _surfaceBorder(
+                                                      context,
+                                                    ),
+                                                  ),
+                                                  bottom: BorderSide(
+                                                    color: _surfaceBorder(
+                                                      context,
+                                                    ),
+                                                  ),
+                                                  top: BorderSide.none,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.vertical(
+                                                      bottom:
+                                                          index ==
+                                                              users.length - 1
+                                                          ? const Radius.circular(
+                                                              17,
+                                                            )
+                                                          : Radius.zero,
+                                                    ),
+                                              ),
+                                              child: _UserRow(
+                                                user: user,
+                                                followsYou: followers.contains(
+                                                  user,
+                                                ),
+                                                youFollow: following.contains(
+                                                  user,
+                                                ),
+                                                blocked: blockedAccounts
+                                                    .contains(user),
+                                                daysFollowedYou: _daysSince(
+                                                  followerTimestamps[user],
+                                                ),
+                                                daysYouFollow: _daysSince(
+                                                  followingTimestamps[user],
+                                                ),
+                                                followerTimestamp:
+                                                    followerTimestamps[user],
+                                                followingTimestamp:
+                                                    followingTimestamps[user],
+                                                followDateDisplay:
+                                                    followDateDisplay,
+                                                selectable:
+                                                    selectedTab == 3 &&
+                                                    !visitedProfiles.contains(
+                                                      user.toLowerCase(),
+                                                    ),
+                                                isSelected:
+                                                    selectedReviewAccounts
+                                                        .contains(user),
+                                                onSelectionChanged:
+                                                    (selected) =>
+                                                        _toggleReviewAccount(
+                                                          user,
+                                                          selected,
+                                                        ),
+                                                marked: visitedProfiles
+                                                    .contains(
+                                                      user.toLowerCase(),
+                                                    ),
+                                                notFound: notFoundAccounts
+                                                    .contains(
+                                                      user.toLowerCase(),
+                                                    ),
+                                                onToggleNotFound: () =>
+                                                    _toggleNotFoundAccount(
+                                                      user,
+                                                    ),
+                                                onOpen: () =>
+                                                    _openInstagramProfile(user),
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }, childCount: users.length),
+                                    ),
+                                  ),
+                                SliverPadding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    compact ? 20 : 42,
+                                    22,
+                                    compact ? 20 : 42,
+                                    28,
+                                  ),
+                                  sliver: SliverToBoxAdapter(
+                                    child: Center(
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(
+                                          maxWidth: 1100,
+                                        ),
+                                        child: const _PrivacyNote(),
                                       ),
-                                      child: const _PrivacyNote(),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                   ),
                 ],
@@ -2853,10 +2857,8 @@ class _ReviewQueueDialogState extends State<_ReviewQueueDialog> {
     final isNotFound = widget.notFoundAccounts.contains(username.toLowerCase());
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final remainingCount =
-        widget.accounts.length - doneCount - notFoundCount;
-    final progress =
-        (doneCount + notFoundCount) / widget.accounts.length;
+    final remainingCount = widget.accounts.length - doneCount - notFoundCount;
+    final progress = (doneCount + notFoundCount) / widget.accounts.length;
     final initials = username
         .replaceAll('@', '')
         .characters
